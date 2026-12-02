@@ -1,0 +1,412 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'themeId', 'transitionStyle',
+          'density', 'pinnedServiceIds', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'themeId', 'transitionStyle',
+          'density', 'pinnedServiceIds', 'customServices', 'activeGroupOrder',
+          'hiddenGroupIds', 'activeModeId', 'serviceUsageCounts',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && data.themeId is string
+        && data.themeId in [
+          'studio-paper', 'obsidian-slate', 'nordic-sage',
+          'midnight-ink', 'swiss-graphite', 'cobalt-dusk'
+        ]
+        && data.transitionStyle is string
+        && data.transitionStyle in ['fluid-slide', 'focus-scale', 'crisp-fade']
+        && data.density is string
+        && data.density in ['comfort', 'compact']
+        && data.pinnedServiceIds is list
+        && data.pinnedServiceIds.size() <= 12
+        && (data.pinnedServiceIds.size() == 0 || data.pinnedServiceIds[0] is string)
+        && (!('customServices' in data) || (
+          data.customServices is list
+          && data.customServices.size() <= 10
+          && (data.customServices.size() == 0 || data.customServices[0] is map)
+        ))
+        && (!('activeGroupOrder' in data) || (
+          data.activeGroupOrder is list
+          && data.activeGroupOrder.size() <= 8
+          && (data.activeGroupOrder.size() == 0 || data.activeGroupOrder[0] is string)
+        ))
+        && (!('hiddenGroupIds' in data) || (
+          data.hiddenGroupIds is list
+          && data.hiddenGroupIds.size() <= 8
+          && (data.hiddenGroupIds.size() == 0 || data.hiddenGroupIds[0] is string)
+        ))
+        && (!('activeModeId' in data) || (
+          data.activeModeId is string
+          && data.activeModeId in ['default', 'work', 'travel', 'creative', 'deep-focus']
+        ))
+        && (!('serviceUsageCounts' in data) || (
+          data.serviceUsageCounts is map
+          && data.serviceUsageCounts.size() <= 64
+        ))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: OfflineDocument
+    function isValidOfflineDocument(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'content', 'serviceType',
+          'category', 'offlinePinned', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'content', 'serviceType',
+          'category', 'offlinePinned', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 160
+        && data.content is string
+        && data.content.size() <= 50000
+        && data.serviceType is string
+        && data.serviceType in ['docs', 'sheets', 'slides', 'keep', 'notebooklm', 'maps-itinerary']
+        && data.category is string
+        && data.category.size() >= 1
+        && data.category.size() <= 40
+        && data.offlinePinned is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: SavedPlace
+    function isValidSavedPlace(data, userId) {
+      return data.keys().hasAll(['ownerId', 'placeId', 'label', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'placeId', 'label', 'createdAt'])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.placeId is string
+        && data.placeId.size() >= 1
+        && data.placeId.size() <= 256
+        && data.label is string
+        && data.label.size() >= 1
+        && data.label.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: OfflinePack
+    function isValidOfflinePack(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'title', 'packType', 'notes',
+          'docIds', 'placeIds', 'checklist', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'title', 'packType', 'notes', 'docIds', 'placeIds',
+          'workspaceRoomCode', 'checklist', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 160
+        && data.packType is string
+        && data.packType in ['trip', 'meeting', 'project']
+        && data.notes is string
+        && data.notes.size() <= 20000
+        && data.docIds is list
+        && data.docIds.size() <= 20
+        && (data.docIds.size() == 0 || data.docIds[0] is string)
+        && data.placeIds is list
+        && data.placeIds.size() <= 20
+        && (data.placeIds.size() == 0 || data.placeIds[0] is string)
+        && (!('workspaceRoomCode' in data) || (
+          data.workspaceRoomCode is string
+          && data.workspaceRoomCode.size() <= 24
+        ))
+        && data.checklist is list
+        && data.checklist.size() <= 30
+        && (data.checklist.size() == 0 || data.checklist[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: TeamWorkspace
+    function isValidWorkspace(data) {
+      return data.keys().hasAll([
+          'ownerId', 'ownerName', 'roomCode', 'title', 'content',
+          'linkedServices', 'memberIds', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'ownerName', 'roomCode', 'title', 'content',
+          'linkedServices', 'memberIds', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerName is string
+        && data.ownerName.size() >= 1
+        && data.ownerName.size() <= 120
+        && data.roomCode is string
+        && data.roomCode.size() >= 4
+        && data.roomCode.size() <= 24
+        && data.roomCode.matches('^[A-Z0-9\\-]+$')
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 160
+        && data.content is string
+        && data.content.size() <= 80000
+        && data.linkedServices is list
+        && data.linkedServices.size() <= 8
+        && (data.linkedServices.size() == 0 || data.linkedServices[0] is string)
+        && data.memberIds is list
+        && data.memberIds.size() >= 1
+        && data.memberIds.size() <= 20
+        && data.memberIds[0] is string
+        && data.ownerId in data.memberIds
+        && data.status is string
+        && data.status in ['active', 'archived']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: WorkspaceComment
+    function isValidWorkspaceComment(data, workspaceId) {
+      return data.keys().hasAll(['workspaceId', 'authorId', 'authorName', 'body', 'createdAt'])
+        && data.keys().hasOnly(['workspaceId', 'authorId', 'authorName', 'body', 'createdAt'])
+        && data.workspaceId is string
+        && isValidId(data.workspaceId)
+        && data.workspaceId == workspaceId
+        && data.authorId is string
+        && isValidId(data.authorId)
+        && data.authorId == request.auth.uid
+        && data.authorName is string
+        && data.authorName.size() >= 1
+        && data.authorName.size() <= 120
+        && data.body is string
+        && data.body.size() >= 1
+        && data.body.size() <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    function isParentWorkspaceMember(workspaceId) {
+      return exists(/databases/$(database)/documents/workspaces/$(workspaceId))
+        && request.auth.uid in get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.memberIds;
+    }
+
+    function isParentWorkspaceActiveMember(workspaceId) {
+      return exists(/databases/$(database)/documents/workspaces/$(workspaceId))
+        && get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.status == 'active'
+        && request.auth.uid in get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.memberIds;
+    }
+
+    // Collection: /users/{userId}
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'themeId', 'transitionStyle', 'density',
+          'pinnedServiceIds', 'customServices', 'activeGroupOrder',
+          'hiddenGroupIds', 'activeModeId', 'serviceUsageCounts', 'updatedAt'
+        ]);
+      allow delete: if isVerified() && isOwner(userId) && isValidId(userId);
+
+      // Subcollection: /users/{userId}/documents/{docId}
+      match /documents/{docId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(docId);
+        allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(docId)
+          && isValidOfflineDocument(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(docId)
+          && isValidOfflineDocument(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'content', 'serviceType', 'category', 'offlinePinned', 'updatedAt'
+            ])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['offlinePinned', 'updatedAt'])
+          );
+        allow delete: if isVerified() && isOwner(userId) && isValidId(userId) && isValidId(docId);
+      }
+
+      // Subcollection: /users/{userId}/places/{placeDocId}
+      match /places/{placeDocId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(placeDocId);
+        allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(placeDocId)
+          && isValidSavedPlace(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerified() && isOwner(userId) && isValidId(userId) && isValidId(placeDocId);
+      }
+
+      // Subcollection: /users/{userId}/packs/{packId}
+      match /packs/{packId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(packId);
+        allow list: if isOwner(userId) && isValidId(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(packId)
+          && isValidOfflinePack(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(packId)
+          && isValidOfflinePack(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'packType', 'notes', 'docIds', 'placeIds',
+            'workspaceRoomCode', 'checklist', 'updatedAt'
+          ]);
+        allow delete: if isVerified() && isOwner(userId) && isValidId(userId) && isValidId(packId);
+      }
+    }
+
+    // Collection: /workspaces/{workspaceId}
+    match /workspaces/{workspaceId} {
+      allow get: if isSignedIn() && isValidId(workspaceId) && request.auth.uid in existing().memberIds;
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberIds;
+      allow create: if isVerified()
+        && isValidId(workspaceId)
+        && isValidWorkspace(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().status == 'active'
+        && incoming().memberIds.size() == 1
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(workspaceId)
+        && isValidWorkspace(incoming())
+        && existing().status == 'active'
+        && incoming().ownerId == existing().ownerId
+        && incoming().roomCode == existing().roomCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Owner edit or archive
+          (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'content', 'linkedServices', 'status', 'updatedAt'
+            ])
+          )
+          ||
+          // Action 2: Collaborator edit active content
+          (
+            request.auth.uid in existing().memberIds
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'content', 'linkedServices', 'updatedAt'
+            ])
+          )
+          ||
+          // Action 3: Collaborator self-join via room code
+          (
+            !(request.auth.uid in existing().memberIds)
+            && request.auth.uid in incoming().memberIds
+            && incoming().memberIds.size() == existing().memberIds.size() + 1
+            && incoming().memberIds.hasAll(existing().memberIds)
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly(['memberIds', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerified() && isValidId(workspaceId) && existing().ownerId == request.auth.uid;
+
+      // Subcollection: /workspaces/{workspaceId}/comments/{commentId}
+      match /comments/{commentId} {
+        allow get: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(commentId)
+          && isParentWorkspaceMember(workspaceId);
+        allow list: if isSignedIn()
+          && isValidId(workspaceId)
+          && resource.data.workspaceId == workspaceId
+          && isParentWorkspaceMember(workspaceId);
+        allow create: if isVerified()
+          && isValidId(workspaceId)
+          && isValidId(commentId)
+          && isValidWorkspaceComment(incoming(), workspaceId)
+          && incoming().createdAt == request.time
+          && isParentWorkspaceActiveMember(workspaceId);
+        allow update: if false;
+        allow delete: if isVerified()
+          && isValidId(workspaceId)
+          && isValidId(commentId)
+          && existing().authorId == request.auth.uid
+          && isParentWorkspaceMember(workspaceId);
+      }
+    }
+  }
+}

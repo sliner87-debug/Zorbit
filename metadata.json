@@ -1,0 +1,6 @@
+{
+  "name": "Orbit — Google Services Hub",
+  "description": "A unified mobile-first hub organizing Google AI, communication, productivity, creative, and media services with cross-device Firebase sync, offline-first documents, ML workflow alerts, Google Maps, and real-time team collaboration.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

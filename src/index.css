@@ -1,0 +1,84 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --orbit-canvas: #f8fafc;
+  --orbit-surface: #ffffff;
+  --orbit-elevated: #f1f5f9;
+  --orbit-border: #e2e8f0;
+  --orbit-text: #0f172a;
+  --orbit-muted: #475569;
+  --orbit-accent: #2563eb;
+  --orbit-accent-text: #ffffff;
+  --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+html,
+body {
+  background-color: var(--orbit-canvas);
+  color: var(--orbit-text);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1), color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.dark body {
+  letter-spacing: 0.008em;
+}
+
+.orbit-surface {
+  background-color: var(--orbit-surface);
+  border-color: var(--orbit-border);
+  color: var(--orbit-text);
+}
+
+.orbit-elevated {
+  background-color: var(--orbit-elevated);
+  border-color: var(--orbit-border);
+  color: var(--orbit-text);
+}
+
+.orbit-muted {
+  color: var(--orbit-muted);
+}
+
+.orbit-accent-bg {
+  background-color: var(--orbit-accent);
+  color: var(--orbit-accent-text);
+}
+
+.orbit-accent-text {
+  color: var(--orbit-accent);
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

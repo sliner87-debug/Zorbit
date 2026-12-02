@@ -1,0 +1,347 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Synced user preferences, personalized dashboard theme, transition settings, and pinned Google services.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth user ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Public display name shown in collaborative workspaces."
+        },
+        "themeId": {
+          "type": "string",
+          "enum": ["studio-paper", "obsidian-slate", "nordic-sage", "midnight-ink", "swiss-graphite", "cobalt-dusk"],
+          "description": "Selected personalized dashboard theme."
+        },
+        "transitionStyle": {
+          "type": "string",
+          "enum": ["fluid-slide", "focus-scale", "crisp-fade"],
+          "description": "Navigation transition animation style."
+        },
+        "density": {
+          "type": "string",
+          "enum": ["comfort", "compact"],
+          "description": "Service grid layout density."
+        },
+        "pinnedServiceIds": {
+          "type": "array",
+          "description": "Ordered list of up to 12 pinned Google service IDs for quick access."
+        },
+        "customServices": {
+          "type": "array",
+          "description": "Up to 10 user-added custom service shortcuts."
+        },
+        "activeGroupOrder": {
+          "type": "array",
+          "description": "Ordered list of up to 8 service category IDs including Google Labs, Cloud & Developer, and Everyday & Smart Home."
+        },
+        "hiddenGroupIds": {
+          "type": "array",
+          "description": "Optional list of up to 8 hidden service category IDs."
+        },
+        "activeModeId": {
+          "type": "string",
+          "enum": ["default", "work", "travel", "creative", "deep-focus"],
+          "description": "Active one-tap hub context mode."
+        },
+        "serviceUsageCounts": {
+          "type": "object",
+          "description": "Map of Google service IDs to local launch counts for private habit-based discovery nudges."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["uid", "displayName", "themeId", "transitionStyle", "density", "pinnedServiceIds", "createdAt", "updatedAt"]
+    },
+    "OfflineDocument": {
+      "title": "OfflineDocument",
+      "description": "Essential user document prioritized for offline access and ML cross-purpose workflow scanning.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner UID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Document title."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 50000,
+          "description": "Full text/markdown body cached offline."
+        },
+        "serviceType": {
+          "type": "string",
+          "enum": ["docs", "sheets", "slides", "keep", "notebooklm", "maps-itinerary"],
+          "description": "Associated Google service format."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Folder or tag label."
+        },
+        "offlinePinned": {
+          "type": "boolean",
+          "description": "Whether prioritized in local offline cache."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["ownerId", "title", "content", "serviceType", "category", "offlinePinned", "createdAt", "updatedAt"]
+    },
+    "TeamWorkspace": {
+      "title": "TeamWorkspace",
+      "description": "Collaborative real-time team project document synced via WebSockets and Firestore.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Creator UID."
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Creator display name."
+        },
+        "roomCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9\\-]+$",
+          "description": "Shareable short room code for joining."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Workspace title."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80000,
+          "description": "Collaborative document content."
+        },
+        "linkedServices": {
+          "type": "array",
+          "description": "Up to 8 linked Google service IDs."
+        },
+        "memberIds": {
+          "type": "array",
+          "description": "Bounded list of up to 20 collaborator UIDs."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "archived"],
+          "description": "Workspace lifecycle state."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["ownerId", "ownerName", "roomCode", "title", "content", "linkedServices", "memberIds", "status", "createdAt", "updatedAt"]
+    },
+    "WorkspaceComment": {
+      "title": "WorkspaceComment",
+      "description": "Inline team comment inside a collaborative workspace.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent workspace document ID."
+        },
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Comment author UID."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Comment author display name."
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000,
+          "description": "Comment text."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["workspaceId", "authorId", "authorName", "body", "createdAt"]
+    },
+    "SavedPlace": {
+      "title": "SavedPlace",
+      "description": "User-bookmarked Google Maps Place ID (compliant with Maps ToS caching rules) synced across devices.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner UID."
+        },
+        "placeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "description": "Official Google Place ID."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "User-assigned label (e.g., Office, Client Site)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["ownerId", "placeId", "label", "createdAt"]
+    },
+    "OfflinePack": {
+      "title": "OfflinePack",
+      "description": "Bundled offline trip, meeting, or project pack combining essential documents, saved places, team room code, and readiness checklist.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner UID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Pack name."
+        },
+        "packType": {
+          "type": "string",
+          "enum": ["trip", "meeting", "project"],
+          "description": "Bundle type."
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20000,
+          "description": "Offline summary notes."
+        },
+        "docIds": {
+          "type": "array",
+          "description": "Up to 20 bundled OfflineDocument IDs."
+        },
+        "placeIds": {
+          "type": "array",
+          "description": "Up to 20 bundled SavedPlace IDs."
+        },
+        "workspaceRoomCode": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 24,
+          "description": "Optional linked Team Workspace room code."
+        },
+        "checklist": {
+          "type": "array",
+          "description": "Up to 30 readiness checklist items."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": ["ownerId", "title", "packType", "notes", "docIds", "placeIds", "checklist", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User dashboard theme, transitions, context modes, usage habits, and pinned services synced across devices."
+    },
+    "/users/{userId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/OfflineDocument" },
+      "description": "User-owned essential documents prioritized for offline access."
+    },
+    "/users/{userId}/places/{placeDocId}": {
+      "schema": { "$ref": "#/entities/SavedPlace" },
+      "description": "User-saved Google Place IDs for quick navigation."
+    },
+    "/users/{userId}/packs/{packId}": {
+      "schema": { "$ref": "#/entities/OfflinePack" },
+      "description": "User-bundled offline trip and meeting packs."
+    },
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/TeamWorkspace" },
+      "description": "Collaborative real-time team project workspaces."
+    },
+    "/workspaces/{workspaceId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/WorkspaceComment" },
+      "description": "Discussion comments on a collaborative team workspace."
+    }
+  }
+}
