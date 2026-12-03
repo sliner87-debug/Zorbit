@@ -1,0 +1,79 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Install dependencies and build web app
+        env:
+          NPM_CONFIG_LEGACY_PEER_DEPS: 'true'
+        run: |
+          npm install --legacy-peer-deps
+          npm run build
+
+      - name: Set up and sync Android project
+        env:
+          NPM_CONFIG_LEGACY_PEER_DEPS: 'true'
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          if [ ! -d "android" ]; then
+            WEB_DIR="dist"
+            for d in dist build out www; do
+              if [ -d "$d" ] && [ -f "$d/index.html" ]; then
+                WEB_DIR="$d"
+                break
+              fi
+            done
+
+            npm install --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+
+            if [ ! -f capacitor.config.ts ] && [ ! -f capacitor.config.json ] && [ ! -f capacitor.config.js ]; then
+              APP_SLUG=$(echo "$REPO_NAME" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9')
+              [[ "$APP_SLUG" =~ ^[0-9] ]] && APP_SLUG="app$APP_SLUG"
+              printf '{"appId":"com.app.%s","appName":"%s","webDir":"%s"}\n' "${APP_SLUG:-webapp}" "$REPO_NAME" "$WEB_DIR" > capacitor.config.json
+            fi
+
+            npx cap add android
+          fi
+
+          if [ -f capacitor.config.ts ] || [ -f capacitor.config.json ] || [ -f capacitor.config.js ]; then
+            npx cap sync android
+          fi
+
+      - name: Build Debug APK
+        working-directory: android
+        run: |
+          if [ -f ./gradlew ]; then
+            chmod +x gradlew
+            ./gradlew assembleDebug
+          else
+            gradle assembleDebug
+          fi
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-debug
+          path: android/**/build/outputs/apk/**/*.apk
+          if-no-files-found: error
